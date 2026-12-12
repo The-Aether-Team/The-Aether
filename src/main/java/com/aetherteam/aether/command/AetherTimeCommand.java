@@ -36,7 +36,7 @@ public class AetherTimeCommand {
      * Returns the day time (time wrapped within a day)
      */
     private static int getDayTime(ServerLevel level) {
-        return (int) level.getDayTime();
+        return (int) (level.getDayTime() % AetherTimeAttachment.getTicksPerDay());
     }
 
     private static int queryTime(CommandSourceStack source, int time) {
