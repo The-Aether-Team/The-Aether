@@ -492,7 +492,7 @@ public class AetherPlayerAttachment implements INBTSynchable {
     private void handleSavedHealth(Player player) {
         if (this.getSavedHealth() > 0.0F) {
             AttributeInstance health = player.getAttribute(Attributes.MAX_HEALTH);
-            if (health != null && health.hasModifier(this.getLifeShardHealthAttributeModifier().id())) {
+            if (health != null && health.hasModifier(LIFE_SHARD_HEALTH_ID)) {
                 player.setHealth(Math.min(this.getSavedHealth(), player.getMaxHealth()));
                 this.setSavedHealth(0.0F);
             }
@@ -505,12 +505,16 @@ public class AetherPlayerAttachment implements INBTSynchable {
     private void handleLifeShardModifier(Player player) {
         if (!player.level().isClientSide()) {
             AttributeInstance health = player.getAttribute(Attributes.MAX_HEALTH);
-            AttributeModifier lifeShardHealth = this.getLifeShardHealthAttributeModifier();
             if (health != null) {
-                if (health.hasModifier(lifeShardHealth.id())) {
-                    health.removeModifier(lifeShardHealth.id());
+                AttributeModifier existing = health.getModifier(LIFE_SHARD_HEALTH_ID);
+                if (existing != null) {
+                    if (existing.operation() == AttributeModifier.Operation.ADD_VALUE
+                            && Double.compare(existing.amount(), this.getLifeShardHealthAmount()) == 0) {
+                        return;
+                    }
+                    health.removeModifier(LIFE_SHARD_HEALTH_ID);
                 }
-                health.addTransientModifier(lifeShardHealth);
+                health.addTransientModifier(this.getLifeShardHealthAttributeModifier());
             }
         }
     }
@@ -520,7 +524,7 @@ public class AetherPlayerAttachment implements INBTSynchable {
      */
     private void handleLogoutSavedHealth(Player player) {
         AttributeInstance health = player.getAttribute(Attributes.MAX_HEALTH);
-        if (health != null && health.hasModifier(this.getLifeShardHealthAttributeModifier().id())) {
+        if (health != null && health.hasModifier(LIFE_SHARD_HEALTH_ID)) {
             this.setSavedHealth(player.getHealth());
         }
     }
@@ -936,7 +940,11 @@ public class AetherPlayerAttachment implements INBTSynchable {
      * @return The Life Shard health {@link AttributeModifier}.
      */
     public AttributeModifier getLifeShardHealthAttributeModifier() {
-        return new AttributeModifier(LIFE_SHARD_HEALTH_ID, this.getLifeShardCount() * 2.0F, AttributeModifier.Operation.ADD_VALUE);
+        return new AttributeModifier(LIFE_SHARD_HEALTH_ID, this.getLifeShardHealthAmount(), AttributeModifier.Operation.ADD_VALUE);
+    }
+
+    private double getLifeShardHealthAmount() {
+        return this.getLifeShardCount() * 2.0F;
     }
 
     /**

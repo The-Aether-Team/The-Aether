@@ -37,9 +37,8 @@ public class DartLayer<T extends LivingEntity, M extends PlayerModel<T>> extends
      */
     public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, T livingEntity, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
         int i = this.numStuck(livingEntity);
-        float offset = this.offset;
-        RandomSource randomSource = RandomSource.create((long) (livingEntity.getId() * (0.25 * offset)));
         if (i > 0) {
+            RandomSource randomSource = RandomSource.create((long) (livingEntity.getId() * (0.25 * this.offset)));
             for (int j = 0; j < i; ++j) {
                 poseStack.pushPose();
                 ModelPart modelPart = this.getParentModel().getRandomModelPart(randomSource);
