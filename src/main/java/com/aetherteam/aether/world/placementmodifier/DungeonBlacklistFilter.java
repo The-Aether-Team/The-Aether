@@ -8,6 +8,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.levelgen.placement.PlacementContext;
 import net.minecraft.world.level.levelgen.placement.PlacementFilter;
@@ -22,10 +23,13 @@ public class DungeonBlacklistFilter extends PlacementFilter {
 
     @Override
     protected boolean shouldPlace(PlacementContext context, RandomSource random, BlockPos pos) {
-        if (!(context.getLevel() instanceof WorldGenRegion)) {
+        if (!(context.getLevel() instanceof WorldGenRegion region)) {
             return false;
         }
-        StructureManager structureManager = context.getLevel().getLevel().structureManager();
+        if (ChunkPos.asLong(pos) != region.getCenter().toLong()) {
+            return false;
+        }
+        StructureManager structureManager = context.getLevel().getLevel().structureManager().forWorldGenRegion(region);
         Registry<Structure> configuredStructureFeatureRegistry = context.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE);
         for (Holder<Structure> structure : configuredStructureFeatureRegistry.getOrCreateTag(AetherTags.Structures.DUNGEONS)) {
             if (structureManager.getStructureAt(pos, structure.value()).isValid()) {
