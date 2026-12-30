@@ -63,31 +63,33 @@ public class AetherDispenseBehaviors {
     public static boolean dispenseAccessory(BlockSource blockSource, ItemStack stack) {
         BlockPos pos = blockSource.pos().relative(blockSource.state().getValue(DispenserBlock.FACING));
         List<LivingEntity> list = blockSource.level().getEntitiesOfClass(LivingEntity.class, new AABB(pos), EntitySelector.NO_SPECTATORS.and(new EntitySelector.MobCanWearArmorEntitySelector(stack)));
-        if (list.isEmpty()) {
-            return false;
-        } else {
-            LivingEntity livingEntity = list.getFirst();
-            ItemStack itemStack = stack.split(1);
-            AccessoriesCapability capability = AccessoriesCapability.get(livingEntity);
-            if (capability != null) {
-                Accessory accessory = AccessoriesAPI.getOrDefaultAccessory(itemStack);
-                Pair<SlotReference, EquipAction> equipReference = capability.canEquipAccessory(itemStack, true);
-                if (equipReference != null) {
-                    SlotTypeReference slotTypeReference = new SlotTypeReference(equipReference.first().slotName());
-                    if (accessory.canEquip(itemStack, equipReference.first())) {
-                        accessory.onEquipFromUse(itemStack, equipReference.left());
-                        equipReference.second().equipStack(itemStack.copy());
-                        if (livingEntity instanceof ArmorStand armorStand) {
-                            if (equipReference.first().slotName().equals(GlovesItem.getStaticIdentifier().slotName())) {
-                                armorStand.setShowArms(true);
-                            }
-                        } else if (livingEntity instanceof Mob mob && EntityHooks.canMobSpawnWithAccessories(mob)) {
-                            mob.getData(AetherDataAttachments.MOB_ACCESSORY).setGuaranteedDrop(slotTypeReference);
-                            mob.setPersistenceRequired();
-                        }
-                    }
-                }
+        if (list.isEmpty()) return false;
+
+        LivingEntity livingEntity = list.getFirst();
+        AccessoriesCapability capability = AccessoriesCapability.get(livingEntity);
+        if (capability == null) return false;
+
+        ItemStack itemStack = stack.copyWithCount(1);
+        Pair<SlotReference, EquipAction> equipReference = capability.canEquipAccessory(itemStack, false);
+        if (equipReference == null) return false;
+
+        SlotReference slot = equipReference.first();
+        Accessory accessory = AccessoriesAPI.getOrDefaultAccessory(itemStack);
+        if (!accessory.canEquip(itemStack, slot)) return false;
+
+        accessory.onEquipFromUse(itemStack, slot);
+        equipReference.second().equipStack(itemStack.copy());
+        ItemStack equipped = slot.getStack();
+        if (equipped == null || equipped.isEmpty()) return false;
+        stack.shrink(1);
+
+        if (livingEntity instanceof ArmorStand armorStand) {
+            if (slot.slotName().equals(GlovesItem.getStaticIdentifier().slotName())) {
+                armorStand.setShowArms(true);
             }
+        } else if (livingEntity instanceof Mob mob && EntityHooks.canMobSpawnWithAccessories(mob)) {
+            mob.getData(AetherDataAttachments.MOB_ACCESSORY).setGuaranteedDrop(new SlotTypeReference(slot.slotName()));
+            mob.setPersistenceRequired();
         }
         return true;
     }
