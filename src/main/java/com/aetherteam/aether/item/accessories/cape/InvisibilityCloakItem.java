@@ -28,7 +28,7 @@ public class InvisibilityCloakItem extends AccessoryItem {
     @Override
     public void tick(ItemStack stack, SlotReference reference) {
         LivingEntity livingEntity = reference.entity();
-        if (livingEntity.level().isClientSide() && livingEntity instanceof Player player) {
+        if (livingEntity.level().isClientSide() && livingEntity instanceof Player player && player.isLocalPlayer()) {
             if (AetherKeys.INVISIBILITY_TOGGLE.consumeClick()) {
                 var data = player.getData(AetherDataAttachments.AETHER_PLAYER);
                 data.setSynched(player.getId(), INBTSynchable.Direction.SERVER, "setInvisibilityEnabled", !data.isInvisibilityEnabled());
