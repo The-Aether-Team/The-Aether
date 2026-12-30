@@ -17,8 +17,8 @@ public interface ValkyrieArmor {
      * @see com.aetherteam.aether.event.listeners.abilities.ArmorAbilityListener#onEntityUpdate(EntityTickEvent.Post)
      */
     static void handleFlight(LivingEntity entity) {
-        if (EquipmentUtil.hasFullValkyrieSet(entity)) {
-            if (entity instanceof Player player && !player.getAbilities().flying) { // The player can't have creative flight enabled, otherwise it causes issues.
+        if (entity instanceof Player player && !player.getAbilities().flying) { // The player can't have creative flight enabled, otherwise it causes issues.
+            if (EquipmentUtil.hasFullValkyrieSet(player)) {
                 var data = player.getData(AetherDataAttachments.AETHER_PLAYER);
                 Vec3 deltaMovement = player.getDeltaMovement();
                 // Updates the flight modifier and timer values.
