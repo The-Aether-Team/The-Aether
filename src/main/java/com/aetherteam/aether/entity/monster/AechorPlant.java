@@ -7,6 +7,7 @@ import com.aetherteam.aether.effect.AetherEffects;
 import com.aetherteam.aether.entity.projectile.PoisonNeedle;
 import com.aetherteam.aether.item.AetherItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -31,7 +32,6 @@ import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -138,24 +138,30 @@ public class AechorPlant extends PathfinderMob implements RangedAttackMob {
      * @return Whether the blocks were found in the radius, as a {@link Boolean}.
      */
     public static boolean inRadiusOfFlowers(LevelAccessor level, BlockPos pos, int radius, int radiusEnchanted) {
-        for (ChunkPos chunk : ChunkPos.rangeClosed(new ChunkPos(pos), radiusEnchanted).toList()) {
-            ChunkAccess chunkAccess = level.getChunk(chunk.x, chunk.z, ChunkStatus.FULL, false);
-            if (chunkAccess != null) {
+        int searchRadius = Math.max(radius, radiusEnchanted);
+        // The radius given is in blocks. Get the chunks we need.
+        int minChunkX = SectionPos.blockToSectionCoord(pos.getX() - searchRadius);
+        int maxChunkX = SectionPos.blockToSectionCoord(pos.getX() + searchRadius);
+        int minChunkZ = SectionPos.blockToSectionCoord(pos.getZ() - searchRadius);
+        int maxChunkZ = SectionPos.blockToSectionCoord(pos.getZ() + searchRadius);
+        double radiusSquared = (double) radius * radius;
+        double searchRadiusSquared = (double) searchRadius * searchRadius;
+
+        for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; ++chunkZ) {
+            for (int chunkX = minChunkX; chunkX <= maxChunkX; ++chunkX) {
+                ChunkAccess chunkAccess = level.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
+                if (chunkAccess == null) {
+                    continue;
+                }
                 for (BlockPos blockEntityPos : chunkAccess.getBlockEntitiesPos()) {
-                    if (blockEntityPos.distSqr(pos) <= radius * radius) {
-                        BlockEntity blockEntity = level.getBlockEntity(blockEntityPos);
-                        if (blockEntity != null) {
-                            if (blockEntity.getBlockState().is(AetherTags.Blocks.AECHOR_PLANT_SPAWNABLE_DETERRENT)) {
-                                return true;
-                            }
-                        }
-                    } else if (blockEntityPos.distSqr(pos) <= radiusEnchanted * radiusEnchanted) {
-                        BlockEntity blockEntity = level.getBlockEntity(blockEntityPos);
-                        if (blockEntity != null) {
-                            if (blockEntity.getBlockState().is(AetherTags.Blocks.AECHOR_PLANT_SPAWNABLE_DETERRENT) && level.getBlockState(blockEntityPos.below()).is(AetherTags.Blocks.ENCHANTED_GRASS)) {
-                                return true;
-                            }
-                        }
+                    double distanceSquared = blockEntityPos.distSqr(pos);
+                    if (distanceSquared > searchRadiusSquared) {
+                        continue;
+                    }
+                    BlockEntity blockEntity = level.getBlockEntity(blockEntityPos);
+                    if (blockEntity != null && blockEntity.getBlockState().is(AetherTags.Blocks.AECHOR_PLANT_SPAWNABLE_DETERRENT)
+                            && (distanceSquared <= radiusSquared || level.getBlockState(blockEntityPos.below()).is(AetherTags.Blocks.ENCHANTED_GRASS))) {
+                        return true;
                     }
                 }
             }

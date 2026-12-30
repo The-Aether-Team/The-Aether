@@ -7,6 +7,7 @@ import com.aetherteam.aether.entity.MountableMob;
 import com.aetherteam.aether.item.AetherItems;
 import com.aetherteam.aether.item.EquipmentUtil;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -32,7 +33,6 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
@@ -134,11 +134,21 @@ public class Swet extends Slime implements MountableMob {
      * @return Whether the blocks were found in the radius, as a {@link Boolean}.
      */
     private static boolean inRadiusOfBanner(LevelAccessor level, BlockPos pos, int radius) {
-        for (ChunkPos chunk : ChunkPos.rangeClosed(new ChunkPos(pos), radius).toList()) {
-            ChunkAccess chunkAccess = level.getChunk(chunk.x, chunk.z, ChunkStatus.FULL, false);
-            if (chunkAccess != null) {
+        // The radius given is in blocks. Get the chunks we need.
+        int minChunkX = SectionPos.blockToSectionCoord(pos.getX() - radius);
+        int maxChunkX = SectionPos.blockToSectionCoord(pos.getX() + radius);
+        int minChunkZ = SectionPos.blockToSectionCoord(pos.getZ() - radius);
+        int maxChunkZ = SectionPos.blockToSectionCoord(pos.getZ() + radius);
+        double radiusSquared = (double) radius * radius;
+
+        for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; ++chunkZ) {
+            for (int chunkX = minChunkX; chunkX <= maxChunkX; ++chunkX) {
+                ChunkAccess chunkAccess = level.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
+                if (chunkAccess == null) {
+                    continue;
+                }
                 for (BlockPos blockEntityPos : chunkAccess.getBlockEntitiesPos()) {
-                    if (blockEntityPos.distSqr(pos) <= radius * radius) {
+                    if (blockEntityPos.distSqr(pos) <= radiusSquared) {
                         BlockEntity blockEntity = level.getBlockEntity(blockEntityPos);
                         if (blockEntity instanceof BannerBlockEntity bannerBlockEntity && blockEntity.getBlockState().is(Blocks.BLACK_BANNER)) {
                             if (ItemStack.matches(bannerBlockEntity.getItem(), AetherItems.createSwetBannerItemStack(level.holderLookup(Registries.BANNER_PATTERN)))) {
