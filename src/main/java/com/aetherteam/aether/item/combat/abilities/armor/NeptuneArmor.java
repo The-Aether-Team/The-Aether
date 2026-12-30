@@ -18,28 +18,28 @@ public interface NeptuneArmor {
      * @see com.aetherteam.aether.event.listeners.abilities.ArmorAbilityListener#onEntityUpdate(EntityTickEvent.Post)
      */
     static void boostWaterSwimming(LivingEntity entity) {
-        if (EquipmentUtil.hasFullNeptuneSet(entity)) {
-            if (entity.isInWaterOrBubble()) {
-                if (entity instanceof Player player) {
-                    var data = player.getData(AetherDataAttachments.AETHER_PLAYER);
-                    float defaultBoost = boostWithDepthStrider(player);
-                    data.setNeptuneSubmergeLength(Math.min(data.getNeptuneSubmergeLength() + 0.1, 1.0));
-                    defaultBoost *= (float) data.getNeptuneSubmergeLength();
-                    player.moveRelative(0.04F * defaultBoost, new Vec3(player.xxa, player.yya, player.zza));
-                    if (player.isSwimming() || player.getDeltaMovement().y() > 0 || player.isCrouching()) {
-                        player.move(MoverType.SELF, player.getDeltaMovement().multiply(0.0, defaultBoost, 0.0));
-                    }
-                } else {
-                    float defaultBoost = boostWithDepthStrider(entity);
-                    entity.moveRelative(0.04F * defaultBoost, new Vec3(entity.xxa, entity.yya, entity.zza));
-                    if (entity.isSwimming() || entity.getDeltaMovement().y() > 0 || entity.isCrouching()) {
-                        entity.move(MoverType.SELF, entity.getDeltaMovement().multiply(0.0, defaultBoost, 0.0));
-                    }
+        boolean boosting = EquipmentUtil.hasFullNeptuneSet(entity) && entity.isInWaterOrBubble();
+        if (boosting) {
+            if (entity instanceof Player player) {
+                var data = player.getData(AetherDataAttachments.AETHER_PLAYER);
+                float defaultBoost = boostWithDepthStrider(player);
+                data.setNeptuneSubmergeLength(Math.min(data.getNeptuneSubmergeLength() + 0.1, 1.0));
+                defaultBoost *= (float) data.getNeptuneSubmergeLength();
+                player.moveRelative(0.04F * defaultBoost, new Vec3(player.xxa, player.yya, player.zza));
+                if (player.isSwimming() || player.getDeltaMovement().y() > 0 || player.isCrouching()) {
+                    player.move(MoverType.SELF, player.getDeltaMovement().multiply(0.0, defaultBoost, 0.0));
+                }
+            } else {
+                float defaultBoost = boostWithDepthStrider(entity);
+                entity.moveRelative(0.04F * defaultBoost, new Vec3(entity.xxa, entity.yya, entity.zza));
+                if (entity.isSwimming() || entity.getDeltaMovement().y() > 0 || entity.isCrouching()) {
+                    entity.move(MoverType.SELF, entity.getDeltaMovement().multiply(0.0, defaultBoost, 0.0));
                 }
             }
         }
-        if (!EquipmentUtil.hasFullNeptuneSet(entity) || !entity.isInWaterOrBubble()) {
-            if (entity instanceof Player player) {
+
+        if (entity instanceof Player player) {
+            if (!boosting || !EquipmentUtil.hasFullNeptuneSet(player) || !player.isInWaterOrBubble()) {
                 player.getData(AetherDataAttachments.AETHER_PLAYER).setNeptuneSubmergeLength(0.0);
             }
         }

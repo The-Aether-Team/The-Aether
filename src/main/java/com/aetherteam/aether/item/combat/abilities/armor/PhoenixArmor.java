@@ -32,7 +32,9 @@ public interface PhoenixArmor {
      * @see com.aetherteam.aether.event.listeners.abilities.ArmorAbilityListener#onEntityUpdate(EntityTickEvent.Post)
      */
     static void boostLavaSwimming(LivingEntity entity) {
-        if (EquipmentUtil.hasFullPhoenixSet(entity)) {
+        boolean fullSet = EquipmentUtil.hasFullPhoenixSet(entity);
+
+        if (fullSet) {
             entity.clearFire();
             if (entity.isInLava()) {
                 entity.resetFallDistance();
@@ -55,7 +57,8 @@ public interface PhoenixArmor {
                         1, 0.0, 0.0, 0.0, 0.0F);
             }
         }
-        if (!EquipmentUtil.hasFullPhoenixSet(entity) || !entity.isInLava()) {
+
+        if (!fullSet || !entity.isInLava()) {
             if (entity instanceof Player player) {
                 player.getData(AetherDataAttachments.AETHER_PLAYER).setPhoenixSubmergeLength(0.0);
             }
@@ -119,7 +122,7 @@ public interface PhoenixArmor {
     static void damageArmor(LivingEntity entity) {
         if (entity instanceof Player player) {
             var data = player.getData(AetherDataAttachments.AETHER_PLAYER);
-            if (EquipmentUtil.hasAnyPhoenixArmor(entity) && entity.isInWaterRainOrBubble()) {
+            if (entity.isInWaterRainOrBubble() && EquipmentUtil.hasAnyPhoenixArmor(entity)) {
                 if (entity.level().getGameTime() % 15 == 0) {
                     data.setObsidianConversionTime(data.getObsidianConversionTime() + 1);
                     entity.level().levelEvent(1501, entity.blockPosition(), 0);
