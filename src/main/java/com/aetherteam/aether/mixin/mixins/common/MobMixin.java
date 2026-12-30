@@ -5,6 +5,7 @@ import com.aetherteam.aether.event.hooks.EntityHooks;
 import com.aetherteam.aether.mixin.AetherMixinHooks;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
+import io.wispforest.accessories.api.slot.SlotReference;
 import io.wispforest.accessories.api.slot.SlotTypeReference;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
@@ -25,7 +26,7 @@ public class MobMixin {
         Mob mob = (Mob) (Object) this;
         if (EntityHooks.canMobSpawnWithAccessories(mob)) {
             SlotTypeReference identifier = AetherMixinHooks.getIdentifierForItem(mob, stack);
-            if (identifier != null) {
+            if (identifier != null && SlotReference.of(mob, identifier.slotName(), 0).isValid()) {
                 ItemStack accessory = AetherMixinHooks.getItemByIdentifier(mob, identifier);
                 if (accessory.isEmpty()) return true;
             }
@@ -44,7 +45,7 @@ public class MobMixin {
         Mob mob = (Mob) (Object) this;
         var data = mob.getData(AetherDataAttachments.MOB_ACCESSORY);
         SlotTypeReference identifier = AetherMixinHooks.getIdentifierForItem(mob, stack);
-        if (identifier != null) {
+        if (identifier != null && SlotReference.of(mob, identifier.slotName(), 0).isValid()) {
             ItemStack accessory = AetherMixinHooks.getItemByIdentifier(mob, identifier);
             boolean flag = AetherMixinHooks.canReplaceCurrentAccessory(mob, stack, accessory);
             if (flag && mob.canHoldItem(stack)) {
